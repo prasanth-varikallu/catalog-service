@@ -1,0 +1,31 @@
+type Product {
+  id: ID!
+  sku: String!
+  name: String!
+  description: String
+  price: Float!
+  currency: String!
+  tags: [String!]!
+  active: Boolean!
+  createdAt: String!
+}
+
+input CreateProductInput {
+  sku: String!
+  name: String!
+  description: String
+  price: Float!
+  currency: String! = "USD"
+  tags: [String!]! = []
+  active: Boolean! = true
+}
+
+type Query {
+  productBySku(sku: String!): Product
+  products(activeOnly: Boolean = false, tag: String): [Product!]!
+}
+
+type Mutation {
+  createProduct(input: CreateProductInput!): Product!
+  deactivateProduct(sku: String!): Product!
+}
