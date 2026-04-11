@@ -1,5 +1,6 @@
 package com.example.catalog.controller;
 
+import com.example.catalog.dto.CreateProductInput;
 import com.example.catalog.model.Product;
 import com.example.catalog.repository.ProductRepository;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -58,15 +59,5 @@ public class ProductGraphqlController {
                 )));
     }
 
-    // GraphQL input mapping
-    public record CreateProductInput(
-            String sku,
-            String name,
-            String description,
-            java.math.BigDecimal price,
-            String currency,
-            java.util.List<String> tags,
-            boolean active
-    ) {}
 }
 
