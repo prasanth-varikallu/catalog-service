@@ -121,7 +121,9 @@ class ProductGraphqlControllerMockMvcTest {
                 .exchange()
                 .expectStatus().isOk()
                 .expectBody();
-        body.jsonPath("$.errors").isArray();
+        body
+                .jsonPath("$.errors").isArray()
+                .jsonPath("$.errors[0].message").isEqualTo("Unknown sku: NOPE");
 
     }
 }
