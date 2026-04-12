@@ -8,6 +8,7 @@ type Product {
   tags: [String!]!
   active: Boolean!
   createdAt: String!
+  stockLevel: Int
 }
 
 input CreateProductInput {

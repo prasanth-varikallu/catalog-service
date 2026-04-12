@@ -17,5 +17,10 @@ public record Product(
         String currency,
         List<String> tags,
         boolean active,
-        Instant createdAt
-) {}
+        Instant createdAt,
+        Integer stockLevel
+) {
+    public Product withStockLevel(Integer stockLevel) {
+        return new Product(id, sku, name, description, price, currency, tags, active, createdAt, stockLevel);
+    }
+}

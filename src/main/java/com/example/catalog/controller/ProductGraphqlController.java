@@ -1,9 +1,13 @@
 package com.example.catalog.controller;
 
 import com.example.catalog.dto.CreateProductInput;
+import com.example.catalog.event.ProductCreatedEvent;
 import com.example.catalog.model.Product;
 import com.example.catalog.repository.ProductRepository;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Controller;
 
 import java.time.Instant;
@@ -20,6 +24,11 @@ public class ProductGraphqlController {
     @Autowired
     private ProductRepository repo;
 
+    @Autowired
+    private KafkaTemplate<String, String> kafkaTemplate;
+
+    @Autowired
+    private ObjectMapper objectMapper;
 
     @QueryMapping
     public Mono<Product> productBySku(@Argument String sku) {
@@ -44,9 +53,26 @@ public class ProductGraphqlController {
                 input.currency() == null ? "USD" : input.currency(),
                 input.tags() == null ? List.of() : input.tags(),
                 input.active(),
-                Instant.now()
+                Instant.now(),
+                null
         );
-        return repo.save(p);
+        return repo.save(p)
+                .flatMap(savedProduct -> {
+                    var event = new ProductCreatedEvent(
+                            "ProductCreated",
+                            savedProduct.sku(),
+                            savedProduct.name(),
+                            savedProduct.price(),
+                            savedProduct.tags()
+                    );
+                    try {
+                        String eventJson = objectMapper.writeValueAsString(event);
+                        return Mono.fromFuture(kafkaTemplate.send("products.v1", savedProduct.sku(), eventJson))
+                                .thenReturn(savedProduct);
+                    } catch (JsonProcessingException e) {
+                        return Mono.error(e);
+                    }
+                });
     }
 
     @MutationMapping
@@ -55,7 +81,7 @@ public class ProductGraphqlController {
                 .switchIfEmpty(Mono.error(new IllegalArgumentException("Unknown sku: " + sku)))
                 .flatMap(p -> repo.save(new Product(
                         p.id(), p.sku(), p.name(), p.description(), p.price(), p.currency(),
-                        p.tags(), false, p.createdAt()
+                        p.tags(), false, p.createdAt(), p.stockLevel()
                 )));
     }
 
